@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Environments
+.venv/
+env/
+venv/
+ENV/
+
+# PyTorch Checkpoints & Artifacts
+*.pth
+*.pt
+*.bin
+configs/checkpoints/
+
+# Competition Data
+data/raw/*.zip
+data/raw/*.png
+data/raw/train/
+data/raw/test/
+data/processed/
+
+# Submissions
+submissions/*.csv
+!submissions/README.md
+
+# Jupyter
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# OS / Logs
+.DS_Store
+Thumbs.db
+*.log
+logs/
+
+*.zip
+HOTOSM_*.zip
+data/
+HOTOSM_Train(2).zip
+configs\checkpoints\best_UnetPlusPlus_efficientnet-b4.pth
+configs\checkpoints\ema_UnetPlusPlus_efficientnet-b4.pth
+configs\checkpoints\best_Unet_resnet34.pth
+configs\checkpoints\best_UnetPlusPlus_resnet34.pth
+HOTOSM_Test(2).zip
