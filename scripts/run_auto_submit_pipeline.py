@@ -19,7 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from scripts.generate_ensemble_submission import run_ensemble_inference
 from scripts.verify_submission import verify_submission
 
-ARTIFACT_UPLOADS = Path(r"C:\Users\ASUS\.gemini\antigravity\brain\fffb73bb-a0cf-487c-8246-85e9b910b20f\browser_sandbox\uploads")
+ARTIFACT_UPLOADS = Path("/mnt/c/Users/ASUS/.gemini/antigravity/brain/fffb73bb-a0cf-487c-8246-85e9b910b20f/browser_sandbox/uploads")
 
 
 def main():
@@ -54,7 +54,7 @@ def main():
         max_gap_px=6,
         simplify_tolerance=0.60,
         use_tta=True,
-        weights=[0.5, 0.5]
+        weights=[0.45, 0.55]
     )
 
     # Stage for browser subagent

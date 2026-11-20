@@ -12,7 +12,7 @@ Repository for the **HOTOSM African Highway Segmentation Challenge** hosted on Z
 
 ## 2. Directory Structure
 ```
-Zindigi_HOTSOM/
+Zindi_HOTSOM/
 ├── CLAUDE.md                   # Core constraints, rules, and verification checklist
 ├── DAILY_SUBMISSION_LOG.md     # Daily submission tracking ledger
 ├── README.md                   # Project overview & architectural guide
