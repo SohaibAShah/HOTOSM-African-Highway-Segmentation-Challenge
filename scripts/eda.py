@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 from PIL import Image
 
-DATA_RAW = Path("/home/syed/PhD/Zindigi_HOTSOM/data/raw")
+DATA_RAW = Path("/home/syed/PhD/Zindi_HOTSOM/data/raw")
 
 def main():
     train_df = pd.read_csv(DATA_RAW / "Train.csv")

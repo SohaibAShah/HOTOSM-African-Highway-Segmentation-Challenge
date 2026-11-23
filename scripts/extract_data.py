@@ -21,7 +21,7 @@ import glob
 import zipfile
 from pathlib import Path
 
-BASE_DIR = Path("/home/syed/PhD/Zindigi_HOTSOM")
+BASE_DIR = Path("/home/syed/PhD/Zindi_HOTSOM")
 DATA_RAW = BASE_DIR / "data/raw"
 
 def clean_zone_identifiers():
