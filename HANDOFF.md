@@ -15,7 +15,8 @@ Read `CLAUDE.md` (rules) and `DAILY_SUBMISSION_LOG.md` (the full ledger) too.
 
 | File | Public score | Rank |
 |---|---|---|
-| `sub_v18_udfabhh_hyst44_25.csv` (best, 11-30) | **0.55472** | 117 |
+| `sub_v19_bhc_hyst44_25.csv` (best, 11-30) | **0.55512** | 122 |
+| `sub_v18_udfabhh_hyst44_25.csv` | 0.55472 | 117 |
 | `sub_v17_udfabhh_th032.csv` | 0.55252 | 124 |
 | `sub_v15_udfab4_th032.csv` | 0.54628 | 126 |
 | `sub_v14_udf_aug80_th032.csv` | 0.54213 | 130 |
@@ -169,10 +170,13 @@ Best epoch 9 of 30 (quick F1 0.5314), then overfit (train Dice 0.61, val Dice 0.
 
 **v19** `submissions/sub_v19_bhc_hyst44_25.csv` = B+H+C equal with hysteresis 0.44/0.25: built, verified, in Downloads, not uploaded (11-30 11:17 UTC). +0.0015 over v18 locally, best of several mixes, so within noise.
 
+**v19 result** (`DX6yAcF5`, user screenshot 11-30): **LB 0.55512, new best** (F1 0.5688, APLS 0.5544, TOPO 0.5220), rank 122/538, 21/80 (daily 3/3 on 11-30). +0.0004 over v18, so within noise: the 3-model B+H+C blend matches the 6-model v18. Ticked: `DX6yAcF5` (v19) and `AEDKxjuE` (v18).
+Leaderboard 11-30: #1 Summit **0.98381** (13 subs), almost certainly test labels from the public source dataset (see data check above); #2 Modar18224 0.64722, #3 Paul_K 0.64375. The realistic target is about 0.64; our gap is about 0.09.
+
 ## Next steps (updated 11-30)
 
-1. **v19** (`sub_v19_bhc_hyst44_25.csv`) is verified and in Downloads, not uploaded. It beats v18 locally by +0.0015, which is within noise. On 11-30, 1 submission is left for the day (20/80 used).
-2. **Final selections ticked:** v18 `AEDKxjuE` (0.55472) and v17 `2qEz66kA` (0.55252). Revisit before 12-13.
+1. **v19 uploaded** (0.55512, new best). Next upload slot: 12-01.
+2. **Final selections ticked:** v19 `DX6yAcF5` (0.55512) and v18 `AEDKxjuE` (0.55472). Revisit before 12-13.
 3. **Candidate directions** (post-processing is close to its ceiling; gains come from the models):
    - more epochs or regularisation for 384 px B4 (best epoch 28 of 30, still improving)
    - a transformer member: Swin-Small/Base with UPerNet or FPN (check smp support and the weight licence)
