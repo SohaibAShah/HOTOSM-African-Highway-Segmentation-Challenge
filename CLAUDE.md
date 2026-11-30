@@ -1,5 +1,7 @@
 # Project Instructions: HOTOSM African Highway Segmentation Challenge
 
+> Read `HANDOFF.md` first (current status, ledger gaps, next steps).
+
 ## Competition Overview
 - **Competition**: [HOTOSM African Highway Segmentation Challenge](https://zindi.world/competitions/hotosm-african-highway-segmentation)
 - **Host**: Humanitarian OpenStreetMap Team (HOT) & Zindi

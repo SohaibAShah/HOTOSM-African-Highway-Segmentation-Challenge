@@ -58,7 +58,9 @@ def load_model(checkpoint_path, device):
     ckpt = torch.load(checkpoint_path, map_location=device)
     arch = ckpt.get("arch", "Unet")
     encoder = ckpt.get("encoder", "resnet34")
-    model = RoadSegmentationModel(arch=arch, encoder_name=encoder).to(device)
+    model = RoadSegmentationModel(arch=arch, encoder_name=encoder,
+                                  input_scale=ckpt.get("input_scale", 1.0),
+                                  encoder_weights=None).to(device)  # all weights come from the checkpoint
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
     print(f"  Loaded {arch}+{encoder} from {checkpoint_path.name} (epoch {ckpt.get('epoch', '?')}, score {ckpt.get('best_score', '?')})")

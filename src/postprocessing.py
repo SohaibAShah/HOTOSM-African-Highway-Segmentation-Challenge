@@ -87,6 +87,70 @@ def bridge_endpoints(skeleton: np.ndarray, max_gap_px: int = 4) -> np.ndarray:
         cv2.line(out, pt1, pt2, color=1, thickness=1)
     return (out > 0).astype(np.uint8)
 
+def extend_to_border(lines, width: int = 256, height: int = 256, max_extend_px: float = 8.0,
+                     direction_px: float = 6.0):
+    """
+    Ground-truth centrelines are clipped to the tile, so ~73% of GT line ends lie exactly on the
+    border. Thinning stops predicted lines a few pixels short. For every dangling endpoint
+    (not shared with another line) that is within `max_extend_px` of the border, extend the
+    line to the border: along its own heading when that reaches the border within the limit,
+    otherwise straight to the nearest border.
+    """
+    if max_extend_px <= 0 or not lines:
+        return lines
+    ends = [(round(x, 3), round(y, 3)) for ln in lines for x, y in (ln.coords[0], ln.coords[-1])]
+    counts = {}
+    for p in ends:
+        counts[p] = counts.get(p, 0) + 1
+    interior = {(round(x, 3), round(y, 3)) for ln in lines for x, y in list(ln.coords)[1:-1]}
+
+    def border_point(p, q):
+        x, y = p
+        dist_edge = min(x, y, width - x, height - y)
+        if dist_edge > max_extend_px or dist_edge <= 1e-6:
+            return None
+        dx, dy = x - q[0], y - q[1]
+        norm = np.hypot(dx, dy)
+        if norm > 1e-6:
+            dx, dy = dx / norm, dy / norm
+            ts = []
+            if dx > 1e-6: ts.append((width - x) / dx)
+            if dx < -1e-6: ts.append(-x / dx)
+            if dy > 1e-6: ts.append((height - y) / dy)
+            if dy < -1e-6: ts.append(-y / dy)
+            if ts:
+                t = min(ts)
+                if t <= max_extend_px:
+                    return (float(np.clip(x + t * dx, 0, width)), float(np.clip(y + t * dy, 0, height)))
+        # fallback: perpendicular to the nearest border
+        k = int(np.argmin([x, y, width - x, height - y]))
+        return [(0.0, y), (x, 0.0), (float(width), y), (x, float(height))][k]
+
+    out = []
+    for ln in lines:
+        coords = list(ln.coords)
+        L = ln.length
+        for at_start in (True, False):
+            p = coords[0] if at_start else coords[-1]
+            key = (round(p[0], 3), round(p[1], 3))
+            if counts.get(key, 0) > 1 or key in interior:
+                continue  # junction, not a dangling end
+            q = ln.interpolate(min(direction_px, L) if at_start else max(L - direction_px, 0)).coords[0]
+            b = border_point(p, q)
+            if b is None:
+                continue
+            coords = [b] + coords if at_start else coords + [b]
+        out.append(LineString(coords))
+    return out
+
+
+def hysteresis_mask(prob_map: np.ndarray, high: float, low: float) -> np.ndarray:
+    """Pixels >= `low` whose 8-connected region contains a pixel >= `high`, as a 0/1 float map."""
+    regions, _ = label(prob_map >= low, structure=np.ones((3, 3)))
+    seeded = np.unique(regions[prob_map >= high])
+    return np.isin(regions, seeded[seeded > 0]).astype(np.float32)
+
+
 def mask_to_wkt_multilinestring(
     prob_map: np.ndarray,
     threshold: float = 0.40,
@@ -96,7 +160,8 @@ def mask_to_wkt_multilinestring(
     simplify_tolerance: float = 0.60,
     max_vertices: int = 4096,
     bridge_gaps: bool = False,
-    max_gap_px: int = 4
+    max_gap_px: int = 4,
+    border_extend_px: float = 0.0,
 ) -> str:
     """
     Transforms probability map into compliant WKT MULTILINESTRING.
@@ -148,6 +213,8 @@ def mask_to_wkt_multilinestring(
 
     if not lines:
         return "MULTILINESTRING EMPTY"
+
+    lines = extend_to_border(lines, width=width, height=height, max_extend_px=border_extend_px)
 
     # Vertex limiter
     total_vertices = sum(len(line.coords) for line in lines)

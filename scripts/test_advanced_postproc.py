@@ -154,7 +154,7 @@ def main():
     df["has_road"] = ~df["geometry"].str.contains("EMPTY", na=True)
     _, val_df = train_test_split(df, test_size=0.15, stratify=df["has_road"], random_state=42)
     val_ds = HighwayDataset(val_df, Path("data/raw/images"), transforms=get_valid_transforms(), mask_thickness=5)
-    val_loader = DataLoader(val_ds, batch_size=16, shuffle=False, num_workers=4)
+    val_loader = DataLoader(val_ds, batch_size=16, shuffle=False, num_workers=2)
 
     # Evaluate on 150 samples
     stats_standard = []
