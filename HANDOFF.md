@@ -187,6 +187,14 @@ New: `cache_val_probs.py --out-size 384` (models with `input_scale` return nativ
 - **v20** `submissions/sub_v20_bhc_hyst_simp09.csv` = v19 with simplify 0.9 (`qAXXjUCo`): **LB 0.55371, below v19** (F1 0.5656 vs 0.5688, APLS 0.5551 vs 0.5544, TOPO 0.5219 vs 0.5220). 22/80.
 - **Lesson:** local APLS rewards smoothing (path length) far more than Zindi's APLS does; Zindi's barely moved while F1 fell as predicted. Keep simplify 0.6. Do not tune line-geometry settings with local APLS; trust local F1 and model-level comparisons.
 
+## 12-01: b4_384_e50 run on the local GPU (running)
+
+Same as b4_384 (U-Net++ EfficientNet-B4, `--input-scale 1.5`, base aug, select by F1, lr 5e-4) but **50 epochs, batch 8** (batch 12 overflows the 6 GB RTX 4050 and drops to 5 s/step; batch 8 runs at 2.65 steps/s and uses 5.2 GB). About 5.3 min per epoch, so about 4.5 h in all; started 12-01 ~15:25 local, detached.
+- Command: `.venv/bin/python -u scripts/train.py --arch UnetPlusPlus --encoder efficientnet-b4 --epochs 50 --batch-size 8 --input-scale 1.5 --run-name b4_384_e50 --select-by f1 --aug base --resume --num-workers 4 > logs/train_b4_384_e50.log 2>&1`
+- If it dies (WSL restart, CUDA error, another project filling the GPU), rerun the same command; `--resume` continues from `last_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`.
+- Epoch 1: quick F1 0.4416. Compare the final model with b4_384 (best epoch 28, quick F1 0.5362).
+- When done: cache val maps (`cache_val_probs.py --name h50 --checkpoints configs/checkpoints/best_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`), score alone and in B+H50+C and B+H+H50+C with hysteresis 0.44/0.25 and simplify 0.6; judge mainly on local F1 and no-ee.
+
 ## Next steps (updated 11-30)
 
 1. **Best remains v19** (0.55512). v20 (simplify 0.9) scored 0.55371, so post-processing is exhausted. Remaining gains must come from the models.
