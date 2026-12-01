@@ -184,11 +184,12 @@ New: `cache_val_probs.py --out-size 384` (models with `input_scale` return nativ
 
 - **Resolution adds nothing:** the first 384 px result (+0.0036) was only because the scaled tolerance meant more smoothing. At equal smoothing 256 and 384 tie. Do not build 384 px test maps.
 - **Smoothing:** simplify 0.9 gains +0.003 locally (APLS +0.017, F1 -0.004; TOPO flat). Max gap 7-14 px makes no difference. Simplify 0.6 came from the starter notebook and was never tuned on the full score. Risk: the gain is mostly in local APLS, which is more lenient than Zindi's.
-- **v20** `submissions/sub_v20_bhc_hyst_simp09.csv` = v19 with simplify 0.9: verified, in Downloads, not uploaded. Expect about +0.0015 on LB if it transfers at the usual half rate.
+- **v20** `submissions/sub_v20_bhc_hyst_simp09.csv` = v19 with simplify 0.9 (`qAXXjUCo`): **LB 0.55371, below v19** (F1 0.5656 vs 0.5688, APLS 0.5551 vs 0.5544, TOPO 0.5219 vs 0.5220). 22/80.
+- **Lesson:** local APLS rewards smoothing (path length) far more than Zindi's APLS does; Zindi's barely moved while F1 fell as predicted. Keep simplify 0.6. Do not tune line-geometry settings with local APLS; trust local F1 and model-level comparisons.
 
 ## Next steps (updated 11-30)
 
-1. **v19 uploaded** (0.55512, new best). **v20** (simplify 0.9) built and verified, waiting for upload approval.
+1. **Best remains v19** (0.55512). v20 (simplify 0.9) scored 0.55371, so post-processing is exhausted. Remaining gains must come from the models.
 2. **Final selections ticked:** v19 `DX6yAcF5` (0.55512) and v18 `AEDKxjuE` (0.55472). Revisit before 12-13.
 3. **Candidate directions** (post-processing is close to its ceiling; gains come from the models):
    - more epochs or regularisation for 384 px B4 (best epoch 28 of 30, still improving)
