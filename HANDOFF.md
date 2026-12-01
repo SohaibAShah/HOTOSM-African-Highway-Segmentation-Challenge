@@ -187,13 +187,13 @@ New: `cache_val_probs.py --out-size 384` (models with `input_scale` return nativ
 - **v20** `submissions/sub_v20_bhc_hyst_simp09.csv` = v19 with simplify 0.9 (`qAXXjUCo`): **LB 0.55371, below v19** (F1 0.5656 vs 0.5688, APLS 0.5551 vs 0.5544, TOPO 0.5219 vs 0.5220). 22/80.
 - **Lesson:** local APLS rewards smoothing (path length) far more than Zindi's APLS does; Zindi's barely moved while F1 fell as predicted. Keep simplify 0.6. Do not tune line-geometry settings with local APLS; trust local F1 and model-level comparisons.
 
-## 12-01: b4_384_e50 run on the local GPU (running)
+## 12-01: b4_384_e50 run (moved to Colab)
 
-Same as b4_384 (U-Net++ EfficientNet-B4, `--input-scale 1.5`, base aug, select by F1, lr 5e-4) but **50 epochs, batch 8** (batch 12 overflows the 6 GB RTX 4050 and drops to 5 s/step; batch 8 runs at 2.65 steps/s and uses 5.2 GB). About 5.3 min per epoch, so about 4.5 h in all; started 12-01 ~15:25 local, detached.
-- Command: `.venv/bin/python -u scripts/train.py --arch UnetPlusPlus --encoder efficientnet-b4 --epochs 50 --batch-size 8 --input-scale 1.5 --run-name b4_384_e50 --select-by f1 --aug base --resume --num-workers 4 > logs/train_b4_384_e50.log 2>&1`
-- If it dies (WSL restart, CUDA error, another project filling the GPU), rerun the same command; `--resume` continues from `last_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`.
-- Epoch 1: quick F1 0.4416. Compare the final model with b4_384 (best epoch 28, quick F1 0.5362).
-- When done: cache val maps (`cache_val_probs.py --name h50 --checkpoints configs/checkpoints/best_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`), score alone and in B+H50+C and B+H+H50+C with hysteresis 0.44/0.25 and simplify 0.6; judge mainly on local F1 and no-ee.
+Same as b4_384 (U-Net++ EfficientNet-B4, `--input-scale 1.5`, base aug, select by F1, lr 5e-4, batch 12) but **50 epochs**.
+- A local run (batch 8; batch 12 overflows the 6 GB GPU) did 3 epochs at about 5.3 min each (quick F1 0.4416, 0.4772, 0.4906, close to b4_384's 0.4588, 0.4856, 0.4943) and was stopped at the user's request. Partial checkpoints deleted; log kept as `logs/train_b4_384_e50_local_aborted.log`.
+- **Colab:** `colab/hotosm_b4_384_e50_colab.ipynb` + `colab/hotosm_code_e50.zip` (current `train.py` and `src/`), copied to Windows Downloads 12-01 15:44 +08. The user uploads both to `My Drive/Colab Notebooks/Hotosm/` (the data bundle is already there) and runs it on a T4. The 30-epoch run took at most about 4 h (about 8 min per epoch), so expect about 7 h. It resumes on Run all; the last cell disconnects the runtime.
+- Output: `hotosm_ckpts/best_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`. Copy to `configs/checkpoints/` and check the MD5 against Drive.
+- When done: cache val maps (`cache_val_probs.py --name h50 --checkpoints configs/checkpoints/best_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`), score alone and in B+H50+C and B+H+H50+C with hysteresis 0.44/0.25 and simplify 0.6; judge mainly on local F1 and no-ee. Compare with b4_384 (best epoch 28, quick F1 0.5362).
 
 ## Next steps (updated 11-30)
 
