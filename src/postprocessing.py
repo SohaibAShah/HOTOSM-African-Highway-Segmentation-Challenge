@@ -151,6 +151,39 @@ def hysteresis_mask(prob_map: np.ndarray, high: float, low: float) -> np.ndarray
     return np.isin(regions, seeded[seeded > 0]).astype(np.float32)
 
 
+def mask_to_wkt_scaled(prob_map: np.ndarray, out_size: int = 256, **cfg) -> str:
+    """
+    Vectorise a probability map stored at a larger size (e.g. 384 px) without downsampling it,
+    then scale the line coordinates back to the `out_size` tile grid.
+    Pixel-length parameters are scaled by the same factor so they mean the same ground distance.
+    """
+    h, w = prob_map.shape
+    s = w / out_size
+    if abs(s - 1.0) < 1e-6:
+        return mask_to_wkt_multilinestring(prob_map, width=out_size, height=out_size, **cfg)
+    cfg = dict(cfg)
+    for key in ("min_component_pixels", "max_gap_px"):
+        if key in cfg:
+            cfg[key] = int(round(cfg[key] * s))
+    for key in ("simplify_tolerance", "border_extend_px"):
+        if key in cfg:
+            cfg[key] = cfg[key] * s
+    cfg.pop("width", None)
+    cfg.pop("height", None)
+    big = mask_to_wkt_multilinestring(prob_map, width=w, height=h, **cfg)
+    if big == "MULTILINESTRING EMPTY":
+        return big
+    from shapely import from_wkt
+    from shapely.affinity import scale as affine_scale
+    from shapely.geometry import box
+    geom = affine_scale(from_wkt(big), xfact=1 / s, yfact=1 / s, origin=(0, 0))
+    geom = geom.intersection(box(0, 0, out_size, out_size))
+    lines = [g for g in getattr(geom, "geoms", [geom]) if isinstance(g, LineString) and g.length > 0]
+    if not lines:
+        return "MULTILINESTRING EMPTY"
+    return to_wkt(MultiLineString(lines), rounding_precision=3)
+
+
 def mask_to_wkt_multilinestring(
     prob_map: np.ndarray,
     threshold: float = 0.40,

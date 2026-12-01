@@ -43,6 +43,8 @@ class RoadSegmentationModel(nn.Module):
         size = x.shape[-2:]
         x = nn.functional.interpolate(x, scale_factor=self.input_scale, mode="bilinear", align_corners=False)
         logits = self.model(x)
+        if getattr(self, "return_native", False):
+            return logits.float()  # keep the enlarged resolution (for high-res vectorisation)
         return nn.functional.interpolate(logits.float(), size=size, mode="bilinear", align_corners=False)
 
 class BCEDiceLoss(nn.Module):

@@ -173,14 +173,27 @@ Best epoch 9 of 30 (quick F1 0.5314), then overfit (train Dice 0.61, val Dice 0.
 **v19 result** (`DX6yAcF5`, user screenshot 11-30): **LB 0.55512, new best** (F1 0.5688, APLS 0.5544, TOPO 0.5220), rank 122/538, 21/80 (daily 3/3 on 11-30). +0.0004 over v18, so within noise: the 3-model B+H+C blend matches the 6-model v18. Ticked: `DX6yAcF5` (v19) and `AEDKxjuE` (v18).
 Leaderboard 11-30: #1 Summit **0.98381** (13 subs), almost certainly test labels from the public source dataset (see data check above); #2 Modar18224 0.64722, #3 Paul_K 0.64375. The realistic target is about 0.64; our gap is about 0.09.
 
+## 12-01: vectorising at 384 px (no gain) and line smoothing (small gain)
+
+New: `cache_val_probs.py --out-size 384` (models with `input_scale` return native logits via `model.return_native`; 256 px models are upsampled), `mask_to_wkt_scaled` in `src/postprocessing.py` (vectorise at the stored size with pixel settings scaled, then divide coordinates). `tune_postproc_full.py` now takes `hyst_high`/`hyst_low` and reports `no_ee`. Log `logs/tune_384vec.jsonl`. B+H+C, hysteresis 0.44/0.25, all / no-ee:
+
+| simplify (in 256 px units) | 0.4 | 0.6 | 0.9 | 1.2 | 1.6 | 2.0 |
+|---|---|---|---|---|---|---|
+| 256 px | - | 0.5831 / 0.5359 | **0.5863 / 0.5405** | 0.5858 | 0.5856 | 0.5846 |
+| 384 px | 0.5833 / 0.5361 | 0.5867 / 0.5408 | 0.5857 | 0.5868 | 0.5855 | 0.5838 |
+
+- **Resolution adds nothing:** the first 384 px result (+0.0036) was only because the scaled tolerance meant more smoothing. At equal smoothing 256 and 384 tie. Do not build 384 px test maps.
+- **Smoothing:** simplify 0.9 gains +0.003 locally (APLS +0.017, F1 -0.004; TOPO flat). Max gap 7-14 px makes no difference. Simplify 0.6 came from the starter notebook and was never tuned on the full score. Risk: the gain is mostly in local APLS, which is more lenient than Zindi's.
+- **v20** `submissions/sub_v20_bhc_hyst_simp09.csv` = v19 with simplify 0.9: verified, in Downloads, not uploaded. Expect about +0.0015 on LB if it transfers at the usual half rate.
+
 ## Next steps (updated 11-30)
 
-1. **v19 uploaded** (0.55512, new best). Next upload slot: 12-01.
+1. **v19 uploaded** (0.55512, new best). **v20** (simplify 0.9) built and verified, waiting for upload approval.
 2. **Final selections ticked:** v19 `DX6yAcF5` (0.55512) and v18 `AEDKxjuE` (0.55472). Revisit before 12-13.
 3. **Candidate directions** (post-processing is close to its ceiling; gains come from the models):
    - more epochs or regularisation for 384 px B4 (best epoch 28 of 30, still improving)
    - a transformer member: Swin-Small/Base with UPerNet or FPN (check smp support and the weight licence)
-   - vectorise at 384 px and divide coordinates by 1.5, instead of downsampling logits to 256 px
+   - (tested 12-01: vectorising at 384 px adds nothing beyond smoothing)
    - regularise ConvNeXt (it overfit after epoch 9)
 4. **Before every upload:** run the checklist in `DAILY_SUBMISSION_LOG.md` (`scripts/verify_submission.py`). **Ask the user before any Zindi submission.**
 5. **Housekeeping:** `data/processed/` holds about 10 GB of cached probability files; `best_UnetPlusPlus_efficientnet-b4.pth` (11-19) is a failed run.

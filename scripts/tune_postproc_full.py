@@ -24,7 +24,7 @@ from multiprocessing import Pool
 import numpy as np
 import pandas as pd
 
-from src.postprocessing import mask_to_wkt_multilinestring
+from src.postprocessing import hysteresis_mask, mask_to_wkt_scaled
 from src.topo_metrics import score_tile
 from src.metrics import compute_micro_buffered_f1
 
@@ -41,8 +41,15 @@ def _init(path):
 
 
 def _pp(args):
+    """Extra cfg keys: hyst_high / hyst_low (hysteresis instead of a threshold).
+    Maps stored larger than 256 px are vectorised at that size and scaled back."""
     i, cfg = args
-    return mask_to_wkt_multilinestring(_PROBS[i].astype(np.float32), **cfg)
+    cfg = dict(cfg)
+    high, low = cfg.pop("hyst_high", 0), cfg.pop("hyst_low", 0)
+    prob = _PROBS[i].astype(np.float32)
+    if high:
+        prob, cfg["threshold"] = hysteresis_mask(prob, high, low), 0.5
+    return mask_to_wkt_scaled(prob, out_size=256, **cfg)
 
 
 def parse_grid(items):
@@ -90,7 +97,12 @@ def main():
             f1 = compute_micro_buffered_f1([x["f1_stats"] for x in res])
             apls = float(np.mean([x["apls"] for x in res]))
             topo = float(np.mean([x["topo"] for x in res]))
-            r = dict(score=0.5 * f1["buffered_f1"] + 0.3 * apls + 0.2 * topo, f1=f1["buffered_f1"],
+            # "no-ee": APLS/TOPO excluding tiles where truth and prediction are both empty
+            ee = np.array([g == "MULTILINESTRING EMPTY" and q == "MULTILINESTRING EMPTY" for g, q in zip(gt_wkts, preds)])
+            apls_ne = float(np.mean([x["apls"] for x, e in zip(res, ee) if not e]))
+            topo_ne = float(np.mean([x["topo"] for x, e in zip(res, ee) if not e]))
+            r = dict(score=0.5 * f1["buffered_f1"] + 0.3 * apls + 0.2 * topo,
+                     no_ee=0.5 * f1["buffered_f1"] + 0.3 * apls_ne + 0.2 * topo_ne, f1=f1["buffered_f1"],
                      precision=f1["precision"], recall=f1["recall"], apls=apls, topo=topo)
             empty = float(np.mean([w == "MULTILINESTRING EMPTY" for w in preds]))
             row = {**dict(zip(keys, combo)), **{k: round(v, 4) for k, v in r.items()}, "pred_empty": round(empty, 3)}

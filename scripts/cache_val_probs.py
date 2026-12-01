@@ -42,10 +42,16 @@ def main():
     p.add_argument("--name", required=True)
     p.add_argument("--csv", default=None, help="Predict this CSV instead of the val split (e.g. data/raw/Test.csv)")
     p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--out-size", type=int, default=None,
+                   help="Store maps at this size (e.g. 384): models with input_scale return their native "
+                        "logits, others are bilinearly upsampled. Default: tile size.")
     args = p.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     models = [load_model(Path(c), device) for c in args.checkpoints]
+    if args.out_size:
+        for m in models:
+            m.return_native = True
     w = args.weights or [1.0] * len(models)
     w = [x / sum(w) for x in w]
 
@@ -60,9 +66,13 @@ def main():
     ids, probs = [], []
     for batch in tqdm(loader, desc=f"cache {args.name}"):
         images = batch["image"].to(device)
-        acc = torch.zeros(images.size(0), 1, images.size(2), images.size(3), device=device)
+        size = (args.out_size, args.out_size) if args.out_size else tuple(images.shape[-2:])
+        acc = torch.zeros(images.size(0), 1, *size, device=device)
         for m, wi in zip(models, w):
-            acc += wi * tta_predict_single_model(m, images, device)
+            pm = tta_predict_single_model(m, images, device).float()
+            if pm.shape[-2:] != size:
+                pm = torch.nn.functional.interpolate(pm, size=size, mode="bilinear", align_corners=False)
+            acc += wi * pm
         probs.append(acc.squeeze(1).float().cpu().numpy().astype(np.float16))
         ids.extend(batch["ID"])
 
