@@ -8,6 +8,12 @@
 
 End-to-end deep learning and topological vectorization pipeline for the **[HOTOSM African Highway Segmentation Challenge](https://zindi.world/competitions/hotosm-african-highway-segmentation)** on Zindi — extracting 2D WKT `MULTILINESTRING` road centrelines from 256×256 aerial/satellite imagery tiles across African cities (Freetown, Nairobi, and Stellenbosch) to support HOT's open-source `fAIr` mapping tool.
 
+### Competition Links
+- **Competition Page:** https://zindi.world/competitions/hotosm-african-highway-segmentation
+- **Leaderboard:** https://zindi.world/competitions/hotosm-african-highway-segmentation/leaderboard
+- **Dataset & Overview:** https://zindi.world/competitions/hotosm-african-highway-segmentation/data
+- **Host Organization:** [Humanitarian OpenStreetMap Team (HOT)](https://www.hotosm.org/) · [`fAIr` AI-assisted mapping](https://github.com/hotosm/fAIr)
+
 ---
 
 ## Highlights & Final Standing
@@ -84,7 +90,7 @@ Our top-scoring pipeline blends three diverse encoder-decoder models trained for
 ## Repository Structure
 
 ```text
-Zindi_HOTSOM/
+HOTOSM-African-Highway-Segmentation-Challenge/
 ├── README.md                        # Project overview, results, and usage guide
 ├── DAILY_SUBMISSION_LOG.md          # Complete experiment & submission ledger (v1–v20)
 ├── HANDOFF.md                       # Detailed engineering notes & ablations
