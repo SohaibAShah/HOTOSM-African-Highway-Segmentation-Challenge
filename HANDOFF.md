@@ -195,6 +195,32 @@ Same as b4_384 (U-Net++ EfficientNet-B4, `--input-scale 1.5`, base aug, select b
 - Output: `hotosm_ckpts/best_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`. Copy to `configs/checkpoints/` and check the MD5 against Drive.
 - When done: cache val maps (`cache_val_probs.py --name h50 --checkpoints configs/checkpoints/best_UnetPlusPlus_efficientnet-b4_b4_384_e50.pth`), score alone and in B+H50+C and B+H+H50+C with hysteresis 0.44/0.25 and simplify 0.6; judge mainly on local F1 and no-ee. Compare with b4_384 (best epoch 28, quick F1 0.5362).
 
+## 12-08: leaderboard, missing Train.csv, offset check
+
+- Leaderboard (user screenshot): rank 178, 22 subs, best 0.55512. #1 3B 0.65782 (F1 .6436, APLS .6568, TOPO .6949), #2 BlackOrange 0.64953. Gap to #1 0.103.
+- `data/raw/Train.csv` was missing (folder mtime 12-08 12:53 +08). The user later said they removed it ON PURPOSE: User decision 12-08: KEEP the restored copy until the last submission is done; do not delete before then. Claude had already restored it from `HOTOSM_Train(2).zip` (MD5 6728f316664f32324461a48244099168, same as the copy in the Colab bundle); the val split matches the cached ids.
+- No systematic offset in predictions: shifting B+H+C lines by -2..+2 px lowers val F1 in every direction (0.5233 at 0,0).
+- Running: 8-fold + reflect-pad TTA on val (`scripts/cache_tta8.py`, `logs/tta8_val.log`).
+
+## 12-08: tiles form mosaics; labels look offset; A* bridging no help
+
+- `scripts/check_tile_borders.py` (log `logs/check_tile_borders.log`) + mutual-match check: 10,601 right and 10,624 down links; 9,123/9,123 2x2 loops close; 61 groups (largest 2,881); only 2 groups mix train and test. Neighbour table `data/processed/tile_neighbours.npz`. A 4x4 block checked by eye is seamless.
+- So the random val split is spatially leaked (val tiles border train tiles); a block split by mosaic is possible.
+- NOT used on test. Using neighbouring test tiles as context/stitching needs the organisers' view first (code-review risk).
+- 12 weak val tiles viewed: several have GT lines a few metres beside the visible road (predictions on the road), plus unmapped/invisible paths. Global shift test peaks at 0, so offsets are local.
+- `scripts/test_astar_bridging.py` (probability path bridging, B+H+C): no gain at 6 m (0.5830 vs 0.5831), worse at 12-20 m (down to 0.578). Not adopted.
+
+## 12-08: test-time augmentation and neighbour context (val, B+H+C, hyst)
+
+| variant | all / no-ee | F1 | empty |
+|---|---|---|---|
+| 4 flips (v19) | 0.5831 / 0.5362 | 0.5233 | 30.1% |
+| 8-fold D4 | 0.5833 / 0.5357 | 0.5219 | 30.9% |
+| D4 + 32 px reflect pad | 0.5477 / 0.4925 | 0.4932 | 35.9% |
+| D4 + 32 px real neighbour pixels | 0.5892 / 0.5445 | 0.5312 | 27.0% |
+
+Real context vs D4: 95% CI [-0.0002, +0.012] (all), [+0.003, +0.015] (no-ee). Val neighbours are often training tiles (possibly optimistic). Scripts `cache_tta8.py`, `cache_context_val.py` (first context run was invalid: resize bug, fixed). NOT applied to test: waiting on the organisers' answer about using neighbouring test tiles.
+
 ## Next steps (updated 11-30)
 
 1. **Best remains v19** (0.55512). v20 (simplify 0.9) scored 0.55371, so post-processing is exhausted. Remaining gains must come from the models.
@@ -206,3 +232,32 @@ Same as b4_384 (U-Net++ EfficientNet-B4, `--input-scale 1.5`, base aug, select b
    - regularise ConvNeXt (it overfit after epoch 9)
 4. **Before every upload:** run the checklist in `DAILY_SUBMISSION_LOG.md` (`scripts/verify_submission.py`). **Ask the user before any Zindi submission.**
 5. **Housekeeping:** `data/processed/` holds about 10 GB of cached probability files; `best_UnetPlusPlus_efficientnet-b4.pth` (11-19) is a failed run.
+
+## Competition chat, read 2026-12-08
+
+- No staff answer found (threads checked) on neighbouring test tiles as context (36485, 36774, 36818), pseudo-labelling, or external OSM (36253). Two participants have disclosed using neighbour tiles (36485 reply, 37112). Not applied to our test predictions.
+- Staff post 36866 (2 Dec): test labels prohibited, including reconstructed ones; code may be requested during the competition, due in 24 h. We used none.
+- Rules require disclosing external data; the Data tab also asks to disclose pretrained models. We have not posted a disclosure yet.
+- Zindi shows Close 14 Dec 26, "6 days left" (our records say 12-13). Plan to finish by 12-13.
+- A participant (37125) reports ~24% of correctly found road length is scored wrong because label lines are shifted ~3 m; re-aligning labels, external data and sharper imagery each gave < 0.005 in their tests (not verified by us).
+- **Decision (user, 2026-12-08):** leave neighbour-tile context out unless Zindi staff approve it. Finals stay v19 `DX6yAcF5` + v18 `AEDKxjuE`.
+
+## 2026-12-08: v19 forensics and multi-task Swin-B pipeline
+
+No more v19 micro-tweaks. No AutoML/Optuna: explicit grids only.
+
+**Forensics** (`scripts/forensic_v19.py`, `logs/forensic_v19.log`, `logs/offsets_by_component.csv`):
+- Folds by whole mosaic: `data/processed/folds_mosaic5.csv` (61 components, 55 with 2+ tiles; labelled per fold 2401/1210/1215/1210/1210).
+- **No leak-free score exists for v19**: every component holding a val tile also holds v19 training tiles; only 4 of 1087 val tiles touch no training tile. A true OOF needs retraining.
+- v19 val (leaked): all 0.5831 (APLS .6238, TOPO .6713); no-ee 0.5359 (.5245, .5846). CF1/P/R at 1 m .5233/.5512/.4981; 2 m .7096; 3 m .7843; 5 m .8336.
+- Empty tiles: GT empty 227 right / 31 wrong; GT roads 100 predicted empty / 729.
+- Noding: submitted v19 has 6215 line contacts, all on shared exact vertices; 18 dangling ends within 1.5 px of another line.
+- Offsets: global best shift (0,0). Per component (21 with 5+ val road tiles) only 2 exceed 1.5 m. Per tile 63% of 651 measurable tiles exceed 1.5 m (39.9% with a clear probability gain); noisy, 24% hit the 16 px search limit.
+- GT-using upper bounds (not usable on test): per-component shift +0.007 (CF1 .5331), per-tile shift +0.096 (CF1 .6833, APLS .6410, TOPO .7270).
+
+**New pipeline:** `src/multitask.py`, `src/mosaic.py`, `scripts/train_multitask.py`, `colab/hotosm_swinb_multitask_colab.ipynb` + `colab/hotosm_code_swinb.zip` (both copied to Windows Downloads, not to Drive; **not trained**).
+- Common 0.30 m/px, 512 crops composed from train tiles only, heads centreline (sigma 1.3 m) / 4 m mask / junction / orientation; SatlasPretrain Aerial_SwinB_SI (ODC-BY: disclose if used; licence page header says apache-2.0, README and card text say ODC-BY).
+- Test inference is one tile at a time; test-mosaic stitching is not implemented.
+- Local checks: oracle targets through the inference mapping score 0.975; training and inference framing identical; learns when overfitting 8 crops. Real Satlas weights not downloaded or tested (loader tested with a same-layout dummy).
+- Not done: ConvNeXt-Large, SAM-Road, SpaceNet 3 pretraining.
+- Fold-1 scores of the new model are NOT comparable with v19's leaked numbers.

@@ -1,15 +1,15 @@
 {
   "platform": "zindi",
   "competition_url": "https://zindi.world/competitions/hotosm-african-highway-segmentation",
-  "rank": 122,
+  "rank": 178,
   "total_participants": 538,
   "best_public_score": 0.55512,
   "metric": "0.5*Buffered Centreline F1 + 0.3*APLS + 0.2*TOPO F1 (higher is better)",
   "submissions_used": 22,
   "submissions_limit": 80,
-  "daily_used": 3,
+  "daily_used": 0,
   "daily_limit": 3,
   "deadline": "2026-12-13",
-  "updated_at": "2026-12-01T16:00:00Z",
+  "updated_at": "2026-12-08T05:09:37Z",
   "source": "user's screenshots of the Zindi submissions and leaderboard pages"
 }
